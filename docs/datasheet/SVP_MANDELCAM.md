@@ -32,6 +32,13 @@ legal: Program, tools and document by Mike Wolak, EPROM Foundry Inc., project sv
 | Simulator | ssp16sim 1.0.0: instructions and two-cycle instructions, no wait states |
 :::
 
+
+## Requirements
+
+The program runs only on a cartridge that provides the SVP: the Virtua Racing cartridge's Sega 315-5750 or an FPGA
+implementation of it, such as the UMDKv2 SVP cartridge image, or an emulator with SVP support.  A flash cartridge
+without an SVP does not run it: the 68000 waits for the SSP's first answer and the screen stays black.
+
 ## Description
 
 At reset the SSP copies its program (1,024 words) from cartridge ROM into its internal program RAM through PM4 at PM address 0x1C8000 and executes it there. Command 1 computes the Mandelbrot set into the SVP DRAM, two pixels a word. Each command k >= 2 renders one camera frame: per window row a distance from a reciprocal table and a map step from a sine table; per sample one map read through PM4, a colour from an IRAM table, four colours packed into a word and written through PM4. Window rows 0-47, the far half of the floor, take one sample for two pixels.

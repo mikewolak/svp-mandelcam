@@ -3,14 +3,21 @@
 Sega Mega Drive cartridge program for the Sega Virtua Processor (SVP, Samsung SSP1601 DSP). The SSP computes a 256 x 256 Mandelbrot set in 4.12 fixed point into the SVP DRAM in 0.82 s and then renders a camera flying over it, a perspective floor with rotation and zoom, 128 x 96 pixels in 15 colours, at a locked 60 frames per second. Measured on the SoCKit reference platform running the UMDKv2 SVP cartridge path with SSP clock 26.85 MHz: worst SSP frame time 165 of 262 scan lines, 0 late frames over 105 s (five loops of the 20 s camera path). The SSP output is bit-exact against a C reference model in the instruction-set simulator (1,201 of 1,201 DRAM images) and in Genesis Plus GX (20 of 20 captured frames). Project svp-mandelcam, Mike Wolak, EPROM Foundry Inc.
 
 <p align="center"><img src="docs/img/mandelbrot_map.png" width="512" alt="The 256 x 256 Mandelbrot map in the 15 display colours"></p>
-<p align="center"><sub><b>Figure 1.</b> The map the camera flies over: the SSP's output of command 1, 256 x 256 texels, escape counts of at most 30 iterations quantised to the 15 display colours of section 2.6, each texel shown as 2 x 2 pixels. Produced by the bit-exact reference model: <code>gen/svpref -m -p gen/map.ppm</code>, converted to PNG by <code>sips</code> (<code>make map</code>).</sub></p>
+<p align="center"><sub><b>Figure 1.</b> The map the camera flies over: the SSP's output of command 1, 256 x 256 texels, escape counts of at most 30 iterations quantised to the 15 display colours of section 3.6, each texel shown as 2 x 2 pixels. Produced by the bit-exact reference model: <code>gen/svpref -m -p gen/map.ppm</code>, converted to PNG by <code>sips</code> (<code>make map</code>).</sub></p>
 
 <p align="center"><img src="docs/img/camera_gpgx_sheet.png" width="1024" alt="Eight camera frames of the cartridge in Genesis Plus GX"></p>
-<p align="center"><sub><b>Figure 2.</b> Emulator frames 240, 420, 510, 600, 690, 780, 960 and 1140 in Genesis Plus GX 4fd32ef through <code>tools/lrshot.c</code> (<code>make shots</code>). The SVP DRAM buffer of each displayed frame equals the reference model. Genesis Plus GX executes 800 SSP instructions a scan line and runs the camera at 30 frames per second (section 4.2).</sub></p>
+<p align="center"><sub><b>Figure 2.</b> Emulator frames 240, 420, 510, 600, 690, 780, 960 and 1140 in Genesis Plus GX 4fd32ef through <code>tools/lrshot.c</code> (<code>make shots</code>). The SVP DRAM buffer of each displayed frame equals the reference model. Genesis Plus GX executes 800 SSP instructions a scan line and runs the camera at 30 frames per second (section 5.2).</sub></p>
 
 ---
 
-## 1 Features
+## 1 Requirements
+
+The program runs only on a cartridge that provides the SVP: the Virtua Racing cartridge's Sega 315-5750 or an FPGA
+implementation of it, such as the UMDKv2 SVP cartridge image or an emulator with SVP support (Genesis Plus GX,
+PicoDrive).  A flash cartridge without an SVP does not run it: the 68000 waits for the SSP's first answer and the
+screen stays black.
+
+## 2 Features
 
 | Item | Specification |
 |---|---|
@@ -22,14 +29,14 @@ Sega Mega Drive cartridge program for the Sega Virtua Processor (SVP, Samsung SS
 | Camera | 1,200-row scripted path, one row a vertical blank (20 s a loop): orbit, full turn, swoop to a low pass with the horizon in view, climb |
 | Display | H32, 256 x 224; window 128 x 96 at screen columns 64-191, rows 64-159 on plane A, palette line 1 |
 | Frame transfer | 6,144 bytes a frame by VDP DMA in one vertical blank (three 2 KB transfers); display off after line 159 |
-| Frame rate | 60 frames per second, locked (section 2.5) |
+| Frame rate | 60 frames per second, locked (section 3.5) |
 | On-screen figures | "FPS dd.d"; "MANDEL s.ss S"; "SSP ddd L" (worst SSP frame of the last second in scan lines); "LATE ddd"; "AT dddd" (camera-path row of that frame) |
 | Host tools | strict C99, `getopt()`, GNU command-line form: generator, ROM finisher, reference model, comparator, instruction-set simulator, libretro capture tool |
 | Licence | GPL-3.0 (`LICENSE`); `tools/include/libretro.h` MIT |
 
-## 2 General Description
+## 3 General Description
 
-### 2.1 SSP
+### 3.1 SSP
 
 At reset the SSP executes from program word 0x0400 of the cartridge ROM. It copies the IRAM image (1,024 words at ROM word 0x7200) into IRAM through PM4 at PM address 0x1C8000 (mode 0x081C, increment 1) and jumps to IRAM word 0. From then on every instruction executes from IRAM. The SSP waits for a command in XST (0xA15000), executes it and writes the command number back to XST, which sets bit 0 of 0xA15004.
 
@@ -40,11 +47,11 @@ At reset the SSP executes from program word 0x0400 of the cartridge ROM. It copi
 
 Window rows 0-47 (the far half of the floor) take one map sample for two pixels; rows 48-95 take one sample a pixel. The SSP reads each map word with one DRAM access: the read PM4 uses mode 0x3818 (custom increment) with a custom displacement of 0xFFFF, so the fetch that the MiSTer SVP memory controller starts after each read addresses word 0x19xxxx, where no memory answers.
 
-### 2.2 68000
+### 3.2 68000
 
 The 68000 initialises the VDP, writes command 1 and shows the vertical blanks to the answer as "MANDEL s.ss S". For each camera frame it writes the camera-path row (x, y, heading, height, horizon) to the mailbox in the SVP DRAM and writes the command number to XST. While the SSP renders frame k + 1 into one buffer, the 68000 copies frame k from the other buffer to VRAM by DMA from the SVP cell-arrange window at 0x390000 and switches the plane A name table. DMA from the SVP is one word late (svpdoc.txt section 4): the source address is the intended address + 2, and the first word of each transfer is written again by the CPU.
 
-### 2.3 Memory Map
+### 3.3 Memory Map
 
 | Space | Address | Content |
 |---|---|---|
@@ -62,7 +69,7 @@ The 68000 initialises the VDP, writes command 1 and shows the vertical blanks to
 
 Read at 0x390000 + band x 0x2000 + b x 0x800, the cell-arrange window gives a 32-row band of buffer b as 64 patterns, column-major in 4-pattern columns.
 
-### 2.4 Window Size and Transfer Time
+### 3.4 Window Size and Transfer Time
 
 The window size is set by the transfer of each frame to VRAM. At 60 frames per second the VDP's DMA copies one frame from SVP DRAM to VRAM within one vertical blank, lengthened by switching the display off after line 159, the last window line. A 128 x 96 frame at 4 bits a pixel is 6,144 bytes, three 2 KB transfers. The SSP completes a frame in at most 165 of 262 lines, so 37 % of the frame time is unused.
 
@@ -72,9 +79,9 @@ The window size is set by the transfer of each frame to VRAM. At 60 frames per s
 | Lines with the display off, line 160 to the end of the frame | 102 | design (H-interrupt at line 159) |
 | VDP DMA from 68000 space to VRAM, H32, display off | 167 bytes a line | documentation (VDP DMA transfer rates) |
 | Lines for one frame of 6,144 bytes | 37 | calculated from the two rows above |
-| SSP frame time, worst, cartridge path | 160-165 lines | measured (section 4.1) |
+| SSP frame time, worst, cartridge path | 160-165 lines | measured (section 5.1) |
 
-### 2.5 Pacing
+### 3.5 Pacing
 
 | Rule | Value |
 |---|---|
@@ -86,7 +93,7 @@ The window size is set by the transfer of each frame to VRAM. At 60 frames per s
 | Camera speed | the path row advances by `period` a frame; the speed on screen is constant at any period |
 | Measurement | time stamps in scan lines: 262 a vertical blank plus the V counter (values 0xE5-0xEA occur twice a frame and are read as lines 256-261, an error of up to 6 lines); the 68000 does not poll during a 2 KB DMA transfer (about 12 lines) |
 
-### 2.6 Palette
+### 3.6 Palette
 
 | Colour | Escape counts | RGB (3 bits a channel) | CRAM |
 |---|---|---|---|
@@ -109,7 +116,7 @@ The window size is set by the transfer of each frame to VRAM. At 60 frames per s
 
 Colours 1-5 are the sea, 6-8 the shallows, 9 the sand, 10-15 the land.
 
-## 3 Fixed-Point Arithmetic
+## 4 Fixed-Point Arithmetic
 
 P = 2 X Y (signed 16 x 16, 32-bit); hi(v) is bits 31-16 of the 32-bit accumulator.
 
@@ -122,12 +129,12 @@ P = 2 X Y (signed 16 x 16, 32-bit); hi(v) is bits 31-16 of the 32-bit accumulato
 | Row distance | d = j - horizon (d <= 0: row of colour 0); P = 2 H RECIP[d]; z = hi(P), 1/16 texel; ds = hi(P >> 1), 8.8 texels a pixel |
 | Steps | du = hi(2 ds SIN[a + 128]), dv = hi(2 ds SIN[a + 64]); rows 0-47: doubled |
 | Row start | u = x + hi(2 ds SIN[a] << 6) + hi(2 z SIN[a + 64] << 4) - du; v = y + hi(2 z SIN[a] << 4) - hi(2 ds SIN[a + 64] << 6) - dv; rows 0-47: one more step back |
-| Sample | u += du, v += dv; value = byte (u >> 8 >= 128 ? low : high) of map word 0x8000 + (u & 0x7F00) + (v >> 8); colour = section 2.6 |
+| Sample | u += du, v += dv; value = byte (u >> 8 >= 128 ? low : high) of map word 0x8000 + (u & 0x7F00) + (v >> 8); colour = section 3.6 |
 | Map address on the SSP | (u & 0x7F00) + 0x8080 + hi(2 (v + 0x8000) 0x0080): one multiply-add, v held biased by 0x8000 |
 
-## 4 Measured Results
+## 5 Measured Results
 
-### 4.1 Cartridge Path
+### 5.1 Cartridge Path
 
 SoCKit reference platform running the UMDKv2 SVP cartridge path with the LX9 cartridge's SDRAM timing, SSP clock 26.85 MHz, cartridge image `3bfafdc2`.
 
@@ -138,7 +145,7 @@ SoCKit reference platform running the UMDKv2 SVP cartridge path with the LX9 car
 | Worst SSP frame time ("SSP ddd L") | 160-165 of 262 scan lines |
 | Late answers ("LATE") | 0 over 105 s, five loops of the camera path |
 
-### 4.2 Genesis Plus GX
+### 5.2 Genesis Plus GX
 
 | Figure | Value |
 |---|---|
@@ -147,7 +154,7 @@ SoCKit reference platform running the UMDKv2 SVP cartridge path with the LX9 car
 | Worst SSP frame time | 243-292 scan lines |
 | Late answers | one every 5 s, the retry of period 1 |
 
-### 4.3 Instruction-Set Simulator
+### 5.3 Instruction-Set Simulator
 
 ssp16sim counts instructions, two-cycle instructions (extension word or program-memory operand) and PM4 DRAM reads from the first instruction fetched from IRAM; it models no wait states. Cycles = instructions + two-cycle instructions.
 
@@ -159,21 +166,21 @@ ssp16sim counts instructions, two-cycle instructions (extension word or program-
 | Instructions fetched from ROM after start-up | 0 |
 | Start-up | 6,155 instructions |
 
-## 5 Building
+## 6 Building
 
-1. Install the external tools of section 7 and put them on the path, or name them on the command line.  The
+1. Install the external tools of section 8 and put them on the path, or name them on the command line.  The
    assembler builds from its repository with a C99 compiler:
    `git clone https://github.com/mikewolak/ssp16as.git ../ssp16as && make -C ../ssp16as`, then
    `make SSP16AS=../ssp16as/ssp16as` in this repository.
 2. `make` (or `make SSP16AS=/path/to/ssp16as M68K=/path/to/m68k-elf-`) builds the host tools in `gen/`, generates the tables, assembles `cart/iram.s` at word 0, converts it to `gen/iram.inc`, assembles `cart/demo.s` over the 68000 binary and writes `gen/mandelcam.bin`.
-3. `make check` runs the checks of section 6.1.
-4. `make shots CORE=/path/to/genesis_plus_gx_libretro.dylib` runs the checks of section 6.2.
+3. `make check` runs the checks of section 7.1.
+4. `make shots CORE=/path/to/genesis_plus_gx_libretro.dylib` runs the checks of section 7.2.
 5. `make map` writes `gen/map.png` (Figure 1).
 6. `make clean` removes `gen/`.
 
-## 6 Checks
+## 7 Checks
 
-### 6.1 make check
+### 7.1 make check
 
 1. `ssp16sim` runs command 1 from an all-zero DRAM and IRAM; `svpref -m` computes the map; `dramcmp` compares the two 128 KB images.
 2. For 28 camera-path rows, `svpref -w` writes the mailbox into the reference map image, `ssp16sim` runs the camera command on it, `svpref -k` renders the same command, `dramcmp` compares the full images.
@@ -185,7 +192,7 @@ ssp16sim counts instructions, two-cycle instructions (extension word or program-
 | 28 camera rows | 0 of 65,536 words differ in each |
 | All 1,200 camera rows (same procedure) | 1,200 of 1,200 images equal |
 
-### 6.2 make shots
+### 7.2 make shots
 
 1. `lrshot` runs the cartridge in Genesis Plus GX for 1,900 video frames and writes the screen, the SVP DRAM and the 68000 work RAM at 21 frames.
 2. The 68000 variables `fps_shown`, `period`, `misses`, `ssp_lines_shown`, `ssp_row_shown`, `mandel_cs`, `cam_k` and `cam_row` are read at their link addresses.
@@ -197,7 +204,7 @@ ssp16sim counts instructions, two-cycle instructions (extension word or program-
 | Map in the emulator DRAM | 20 of 20 frames equal |
 | Displayed frame buffer | 20 of 20 frames equal |
 
-## 7 External Tools
+## 8 External Tools
 
 | Tool | Origin | Revision | Licence | Needed for |
 |---|---|---|---|---|
@@ -208,7 +215,7 @@ ssp16sim counts instructions, two-cycle instructions (extension word or program-
 | sips | Apple, part of macOS | | macOS licence | PNG conversion in shots and map |
 | svpdoc.txt (in Genesis Plus GX `core/cart_hw/svp/`) | Grazvydas Ignotas | 4fd32ef | as Genesis Plus GX | SVP register and memory reference |
 
-## 8 Host Tools
+## 9 Host Tools
 
 | Tool | Function |
 |---|---|
@@ -221,7 +228,7 @@ ssp16sim counts instructions, two-cycle instructions (extension word or program-
 
 Each tool accepts `--help` and `--version`, writes diagnostics as `PROG: message` on standard error and documents its exit status in `--help`.
 
-## 9 Provenance and Licences
+## 10 Provenance and Licences
 
 | Component | Origin | Licence |
 |---|---|---|
@@ -229,7 +236,7 @@ Each tool accepts `--help` and `--version`, writes diagnostics as `PROG: message
 | `tools/include/libretro.h` | The RetroArch team, libretro API | MIT (notice in the file) |
 | Figure 2 | Genesis Plus GX 4fd32ef captures from `make shots` | GPL-3.0 (this repository) |
 
-## 10 Files
+## 11 Files
 
 | Path | Content |
 |---|---|
