@@ -208,7 +208,7 @@ ssp16sim counts instructions, two-cycle instructions (extension word or program-
 
 | Tool | Origin | Revision | Licence | Needed for |
 |---|---|---|---|---|
-| ssp16as, SSP1601 assembler (`SSP16AS`) | Mike Wolak, EPROM Foundry Inc., https://github.com/mikewolak/ssp16as | 72bc583 | MIT | make, check, shots, map |
+| ssp16as, SSP1601 assembler (`SSP16AS`) | Mike Wolak, EPROM Foundry Inc., https://github.com/mikewolak/ssp16as | 65ba3b7 | MIT | make, check, shots, map |
 | m68k-elf-gcc, GNU Binutils (`M68K` prefix) | GNU project | GCC 16.2.0, Binutils 2.47 | GPL-3.0 with the GCC runtime exception | make, check, shots, map |
 | C99 compiler with libm (`CC`) | any; tested with Apple clang 21.0.0 | | Apache-2.0 with LLVM exception (clang) | host tools |
 | Genesis Plus GX libretro core (`CORE`) | Charles MacDonald, Eke-Eke; SVP emulation Grazvydas Ignotas; repository libretro/Genesis-Plus-GX | 4fd32ef | non-commercial (its LICENSE.txt) | shots |
