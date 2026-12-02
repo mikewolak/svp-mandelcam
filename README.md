@@ -161,7 +161,10 @@ ssp16sim counts instructions, two-cycle instructions (extension word or program-
 
 ## 5 Building
 
-1. Install the external tools of section 7 and put them on the path, or name them on the command line.
+1. Install the external tools of section 7 and put them on the path, or name them on the command line.  The
+   assembler builds from its repository with a C99 compiler:
+   `git clone https://github.com/mikewolak/ssp16as.git ../ssp16as && make -C ../ssp16as`, then
+   `make SSP16AS=../ssp16as/ssp16as` in this repository.
 2. `make` (or `make SSP16AS=/path/to/ssp16as M68K=/path/to/m68k-elf-`) builds the host tools in `gen/`, generates the tables, assembles `cart/iram.s` at word 0, converts it to `gen/iram.inc`, assembles `cart/demo.s` over the 68000 binary and writes `gen/mandelcam.bin`.
 3. `make check` runs the checks of section 6.1.
 4. `make shots CORE=/path/to/genesis_plus_gx_libretro.dylib` runs the checks of section 6.2.
@@ -198,7 +201,7 @@ ssp16sim counts instructions, two-cycle instructions (extension word or program-
 
 | Tool | Origin | Revision | Licence | Needed for |
 |---|---|---|---|---|
-| ssp16as, SSP1601 assembler (`SSP16AS`) | Mike Wolak, EPROM Foundry Inc., repository mikewolak/ssp16as | 72bc583 | MIT | make, check, shots, map |
+| ssp16as, SSP1601 assembler (`SSP16AS`) | Mike Wolak, EPROM Foundry Inc., https://github.com/mikewolak/ssp16as | 72bc583 | MIT | make, check, shots, map |
 | m68k-elf-gcc, GNU Binutils (`M68K` prefix) | GNU project | GCC 16.2.0, Binutils 2.47 | GPL-3.0 with the GCC runtime exception | make, check, shots, map |
 | C99 compiler with libm (`CC`) | any; tested with Apple clang 21.0.0 | | Apache-2.0 with LLVM exception (clang) | host tools |
 | Genesis Plus GX libretro core (`CORE`) | Charles MacDonald, Eke-Eke; SVP emulation Grazvydas Ignotas; repository libretro/Genesis-Plus-GX | 4fd32ef | non-commercial (its LICENSE.txt) | shots |
