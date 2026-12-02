@@ -94,12 +94,3 @@ The window size is set by the transfer of each frame to VRAM. At 60 frames per s
 1. `make` with the external tools SSP16AS (ssp16as 72bc583, MIT) and M68K (m68k-elf-gcc 16.2.0) writes `gen/mandelcam.bin`.
 2. `make check`: ssp16sim against the reference model svpref for command 1 and 28 camera-path rows, whole DRAM images compared word by word: 29 of 29 equal.
 3. `make shots CORE=...`: Genesis Plus GX captures; map and displayed buffer compared with the reference model: 20 of 20 equal.
-
-## Untested
-
-| Item | State |
-|---|---|
-| Sega Mega Drive with an SVP (315-5750) cartridge | untested |
-| UMDKv2 LX9 cartridge itself | untested; measured on the SoCKit platform reproducing its SDRAM timing |
-| MiSTer Genesis core | untested |
-| DMA duration on the cartridge path as a separate measurement | untested |

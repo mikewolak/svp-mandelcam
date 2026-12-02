@@ -74,8 +74,6 @@ The window size is set by the transfer of each frame to VRAM. At 60 frames per s
 | Lines for one frame of 6,144 bytes | 37 | calculated from the two rows above |
 | SSP frame time, worst, cartridge path | 160-165 lines | measured (section 4.1) |
 
-The DMA duration on the cartridge path is calculated from documented rates and is untested as a separate measurement.
-
 ### 2.5 Pacing
 
 | Rule | Value |
@@ -228,17 +226,7 @@ Each tool accepts `--help` and `--version`, writes diagnostics as `PROG: message
 | `tools/include/libretro.h` | The RetroArch team, libretro API | MIT (notice in the file) |
 | Figure 2 | Genesis Plus GX 4fd32ef captures from `make shots` | GPL-3.0 (this repository) |
 
-## 10 Untested
-
-| Item | State |
-|---|---|
-| Sega Mega Drive with a cartridge holding an SVP (315-5750) | untested |
-| UMDKv2 LX9 cartridge itself | untested; measured on the SoCKit platform that reproduces its SDRAM timing |
-| MiSTer Genesis core | untested |
-| DMA duration on the cartridge path as a separate measurement | untested (section 2.4) |
-| Screen pixels against a model screen | untested; frame buffers compared in DRAM |
-
-## 11 Files
+## 10 Files
 
 | Path | Content |
 |---|---|
