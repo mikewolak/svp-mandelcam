@@ -62,7 +62,7 @@
 #define WARM_FRAMES 120u                    /* camera frames without pacing decisions after command 1 */
 #define RETRY_VBLANKS 300u                  /* 5 s at 60 Hz without a late answer: period halved */
 
-void dma_go(uint32_t cmd);                  /* crt0.s: starts a DMA from work RAM, returns when it is finished */
+static volatile uint32_t dma_cmd;           /* the DMA-starting command word is written from RAM */
 volatile uint32_t vbl_total;               /* vertical blanks, counted by the V-interrupt (crt0.s vint) */
 volatile uint16_t dma_armed, blank_flag;   /* crt0.s hint: display off after the last window line when armed */
 volatile uint16_t fps_shown, mandel_cs;     /* last values shown: fps * 10, Mandelbrot time in 1/100 s */
@@ -195,7 +195,8 @@ static void dma_svp_to_vram(uint32_t src, uint32_t dst, uint32_t bytes)
     vdp_reg(0x15, s & 0xFFu);
     vdp_reg(0x16, (s >> 8) & 0xFFu);
     vdp_reg(0x17, (s >> 16) & 0x7Fu);
-    dma_go(0x40000080u | ((dst & 0x3FFFu) << 16) | (dst >> 14));
+    dma_cmd = 0x40000080u | ((dst & 0x3FFFu) << 16) | (dst >> 14);
+    VDP_CTRL32 = dma_cmd;
     vram_addr(dst);                         /* the first word again, by the CPU */
     VDP_DATA = *(volatile uint16_t *)src;
 }
